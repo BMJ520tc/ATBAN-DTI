@@ -28,3 +28,6 @@ dist/
 
 # 运行产物：子图缓存（首次运行由 build_subgraph_cache.py / demo_eval.py 生成，可重建）
 data/subgraph_cache/
+
+# 本地训练输出目录（正式归档在 results/per_seed/）
+code/result/
