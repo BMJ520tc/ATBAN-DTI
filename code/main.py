@@ -20,8 +20,12 @@ parser.add_argument('--data', default='biosnap', type=str, metavar='TASK',
 parser.add_argument('--split', default='random', type=str, metavar='S', help="split task", choices=['random', 'cold', 'cluster', 'unseen_drug', 'unseen_target'])
 parser.add_argument('--hop', default=2, type=int, metavar='H', help='k-hop subgraph size for NestedGNN cache')
 parser.add_argument('--ablation', default='full', type=str, metavar='A',
-                    help='ablation: full | no_subgraph | no_ban | no_both | gcn_tokens',
-                    choices=['full', 'no_subgraph', 'no_ban', 'no_both', 'gcn_tokens'])
+                    help='ablation: full | no_subgraph | no_ban | no_both | gcn_tokens | masked_mean',
+                    choices=['full', 'no_subgraph', 'no_ban', 'no_both', 'gcn_tokens', 'masked_mean'])
+parser.add_argument('--protein-fix', action='store_true',
+                    help='transpose channel/sequence axes and gate rows by protein_len-15')
+parser.add_argument('--ban-softmax', action='store_true',
+                    help='use softmax-normalized bilinear association scores')
 parser.add_argument('--seeds', default=None, type=str, metavar='S',
                     help="comma-separated seed list to override defaults, e.g. 82 或 42,52")
 parser.add_argument('--dropout', default=None, type=float, metavar='P',
@@ -56,6 +60,8 @@ def apply_ablation(cfg):
         cfg.ABLATION.USE_BAN = False
     if args.ablation == 'gcn_tokens':
         cfg.ABLATION.USE_GCN_TOKENS = True
+    if args.ablation == 'masked_mean':
+        cfg.ABLATION.MASKED_MEAN = True
     return cfg
 
 
@@ -82,6 +88,10 @@ def run_single_seed(seed, df_train, df_val, df_test):
         cfg.SOLVER.COSINE = True
     if args.batch_size is not None:
         cfg.SOLVER.BATCH_SIZE = args.batch_size
+    if args.protein_fix:
+        cfg.PROTEIN.FIX_TRANSPOSE = True
+    if args.ban_softmax:
+        cfg.BCN.SOFTMAX = True
     set_seed(seed)
 
     ablation_tag = "" if args.ablation == "full" else f"_{args.ablation}"

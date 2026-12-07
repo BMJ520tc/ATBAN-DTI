@@ -36,6 +36,9 @@ class SGBANDTI(nn.Module):
         self.use_subgraph = config["ABLATION"]["USE_SUBGRAPH"]
         self.use_ban = config["ABLATION"]["USE_BAN"]
         self.use_gcn_tokens = config["ABLATION"]["USE_GCN_TOKENS"]
+        self.use_masked_mean = config["ABLATION"]["MASKED_MEAN"]
+        self.fix_transpose = config["PROTEIN"]["FIX_TRANSPOSE"]
+        self.use_softmax = config["BCN"]["SOFTMAX"]
 
         if self.use_subgraph:
             self.drug_extractor = MolecularGCN(
@@ -66,7 +69,8 @@ class SGBANDTI(nn.Module):
             protein_emb_dim,
             num_filters,
             kernel_size,
-            protein_padding
+            protein_padding,
+            fix_transpose=self.fix_transpose
         )
 
         if self.use_ban:
@@ -91,14 +95,22 @@ class SGBANDTI(nn.Module):
 
     def forward(self, bg_d, v_p, mode="train"):
         v_d, v_mask = self.drug_extractor(bg_d)
+        if self.use_masked_mean:
+            denom = v_mask.sum(dim=1, keepdim=True).clamp(min=1.0)
+            v_d = (v_d * v_mask.unsqueeze(-1)).sum(dim=1, keepdim=True) / denom.unsqueeze(-1)
+            v_mask = torch.ones(v_d.size(0), 1, device=v_d.device)
         # 蛋白真实长度 = 非零编码数；卷积后输出位置 p 覆盖输入 [p, p+15]，
         # 仅当 p >= 真实长度时为纯 padding，应屏蔽（q 维掩码）
         protein_len = (v_p != 0).sum(dim=1)
         v_p = self.protein_extractor(v_p)
         q_num = v_p.size(1)
-        q_mask = (torch.arange(q_num, device=v_p.device)[None, :] < protein_len[:, None]).float()
+        if self.fix_transpose:
+            valid_len = (protein_len - 15).clamp(min=0, max=q_num)
+        else:
+            valid_len = protein_len
+        q_mask = (torch.arange(q_num, device=v_p.device)[None, :] < valid_len[:, None]).float()
         if self.use_ban:
-            f, att = self.bcn(v_d, v_p, v_mask=v_mask, q_mask=q_mask)
+            f, att = self.bcn(v_d, v_p, softmax=self.use_softmax, v_mask=v_mask, q_mask=q_mask)
         else:
             f = self.fusion(v_d, v_mask, v_p, q_mask)
             att = None
@@ -136,8 +148,9 @@ class MolecularGCN(nn.Module):
 
 
 class ProteinCNN(nn.Module):
-    def __init__(self, embedding_dim, num_filters, kernel_size, padding=True):
+    def __init__(self, embedding_dim, num_filters, kernel_size, padding=True, fix_transpose=False):
         super(ProteinCNN, self).__init__()
+        self.fix_transpose = fix_transpose
         if padding:
             self.embedding = nn.Embedding(26, embedding_dim, padding_idx=0)
         else:
@@ -158,7 +171,10 @@ class ProteinCNN(nn.Module):
         v = self.bn1(F.relu(self.conv1(v)))
         v = self.bn2(F.relu(self.conv2(v)))
         v = self.bn3(F.relu(self.conv3(v)))
-        v = v.view(v.size(0), v.size(2), -1)
+        if self.fix_transpose:
+            v = v.transpose(1, 2).contiguous()
+        else:
+            v = v.view(v.size(0), v.size(2), -1)
         return v
 
 

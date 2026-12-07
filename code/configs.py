@@ -17,16 +17,19 @@ _C.PROTEIN.NUM_FILTERS = [128, 128, 128]
 _C.PROTEIN.KERNEL_SIZE = [3, 6, 9]
 _C.PROTEIN.EMBEDDING_DIM = 128
 _C.PROTEIN.PADDING = True
+_C.PROTEIN.FIX_TRANSPOSE = False  # True -> transpose channel/sequence before flattening (residue-aligned rows)
 
 # BCN setting
 _C.BCN = CN()
 _C.BCN.HEADS = 2
+_C.BCN.SOFTMAX = False  # True -> softmax-normalized pairwise association scores
 
 # Ablation settings (项9: 2×2 factor design)
 _C.ABLATION = CN()
 _C.ABLATION.USE_SUBGRAPH = True   # False -> standard GCN drug encoder (整分子池化)
 _C.ABLATION.USE_BAN = True        # False -> concat+MLP fusion
 _C.ABLATION.USE_GCN_TOKENS = False  # True -> standard GCN atom tokens (无子图, 保留 [B,290,128])
+_C.ABLATION.MASKED_MEAN = False  # True -> pool neighborhood tokens by valid-atom mean before fusion
 
 # MLP decoder
 _C.DECODER = CN()
