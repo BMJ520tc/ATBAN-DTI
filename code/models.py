@@ -4,6 +4,7 @@ import torch
 from torch_scatter import scatter_min
 from gcn import NestedGCN, MolecularGCNStd, MolecularGCNTokens
 from ban import BANLayer as BCNet
+from esm_encoder import ESMEmbedding
 from torch.nn.utils.weight_norm import weight_norm
 
 
@@ -39,6 +40,9 @@ class SGBANDTI(nn.Module):
         self.use_masked_mean = config["ABLATION"]["MASKED_MEAN"]
         self.fix_transpose = config["PROTEIN"]["FIX_TRANSPOSE"]
         self.use_softmax = config["BCN"]["SOFTMAX"]
+        use_esm = config["PROTEIN"].get("USE_ESM", False)
+        esm_cache = config["PROTEIN"].get("ESM_CACHE", None)
+        esm_dim = config["PROTEIN"].get("ESM_DIM", 640)
 
         if self.use_subgraph:
             self.drug_extractor = MolecularGCN(
@@ -70,7 +74,10 @@ class SGBANDTI(nn.Module):
             num_filters,
             kernel_size,
             protein_padding,
-            fix_transpose=self.fix_transpose
+            fix_transpose=self.fix_transpose,
+            use_esm=use_esm,
+            esm_cache=esm_cache,
+            esm_dim=esm_dim,
         )
 
         if self.use_ban:
@@ -148,14 +155,23 @@ class MolecularGCN(nn.Module):
 
 
 class ProteinCNN(nn.Module):
-    def __init__(self, embedding_dim, num_filters, kernel_size, padding=True, fix_transpose=False):
+    def __init__(self, embedding_dim, num_filters, kernel_size, padding=True, fix_transpose=False,
+                 use_esm=False, esm_cache=None, esm_dim=640):
         super(ProteinCNN, self).__init__()
         self.fix_transpose = fix_transpose
-        if padding:
-            self.embedding = nn.Embedding(26, embedding_dim, padding_idx=0)
+        self.use_esm = use_esm
+        if use_esm:
+            if esm_cache is None:
+                raise ValueError("PROTEIN.USE_ESM=True requires PROTEIN.ESM_CACHE")
+            # Frozen ESM table stays on CPU; only the gathered batch goes to GPU.
+            self.esm = ESMEmbedding(esm_cache, esm_dim=esm_dim)
+            in_ch = [esm_dim] + num_filters
         else:
-            self.embedding = nn.Embedding(26, embedding_dim)
-        in_ch = [embedding_dim] + num_filters
+            if padding:
+                self.embedding = nn.Embedding(26, embedding_dim, padding_idx=0)
+            else:
+                self.embedding = nn.Embedding(26, embedding_dim)
+            in_ch = [embedding_dim] + num_filters
         self.in_ch = in_ch[-1]
         kernels = kernel_size
         self.conv1 = nn.Conv1d(in_channels=in_ch[0], out_channels=in_ch[1], kernel_size=kernels[0])
@@ -166,8 +182,12 @@ class ProteinCNN(nn.Module):
         self.bn3 = nn.BatchNorm1d(in_ch[3])
 
     def forward(self, v):
-        v = self.embedding(v.long())
-        v = v.transpose(2, 1)
+        if self.use_esm:
+            v = self.esm(v)  # [B, L, esm_dim] fp16 on CPU
+            v = v.to(device=self.conv1.weight.device, dtype=torch.float32).transpose(1, 2)
+        else:
+            v = self.embedding(v.long())
+            v = v.transpose(2, 1)
         v = self.bn1(F.relu(self.conv1(v)))
         v = self.bn2(F.relu(self.conv2(v)))
         v = self.bn3(F.relu(self.conv3(v)))

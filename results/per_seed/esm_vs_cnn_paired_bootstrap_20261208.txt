@@ -1,0 +1,38 @@
+Paired bootstrap, 1000 resamples, seed=42, per-seed matched pairs (A=ESM, B=CNN baseline)
+Source npys: results/per_seed/<run>/seed_*/test_y_{true,pred}.npy
+
+===== unseen_target (baseline: biosnap_unseen_target_hop2_full_150ep, original CNN) =====
+AUROC
+  seed 42: ESM=0.8470 base=0.6567 d=+0.1903 CI[+0.1754,+0.2057] SIG
+  seed 52: ESM=0.8265 base=0.6154 d=+0.2111 CI[+0.1937,+0.2282] SIG
+  seed 62: ESM=0.8323 base=0.6461 d=+0.1862 CI[+0.1701,+0.2029] SIG
+  seed 72: ESM=0.8300 base=0.6167 d=+0.2133 CI[+0.1958,+0.2304] SIG
+  seed 82: ESM=0.8319 base=0.6378 d=+0.1941 CI[+0.1783,+0.2108] SIG
+  mean delta over 5 seeds: +0.1990 (5/5 significant)
+AUPRC
+  seed 42: ESM=0.8406 base=0.6282 d=+0.2124 CI[+0.1943,+0.2313] SIG
+  seed 52: ESM=0.8318 base=0.5861 d=+0.2457 CI[+0.2256,+0.2645] SIG
+  seed 62: ESM=0.8347 base=0.6355 d=+0.1992 CI[+0.1812,+0.2194] SIG
+  seed 72: ESM=0.8300 base=0.5953 d=+0.2347 CI[+0.2146,+0.2554] SIG
+  seed 82: ESM=0.8266 base=0.6170 d=+0.2096 CI[+0.1889,+0.2281] SIG
+  mean delta over 5 seeds: +0.2203 (5/5 significant)
+
+===== unseen_drug (baseline: biosnap_unseen_drug_hop2_protein_fix_150ep, corrected CNN) =====
+AUROC
+  seed 42: ESM=0.9052 base=0.8846 d=+0.0206 CI[+0.0138,+0.0277] SIG
+  seed 52: ESM=0.9000 base=0.8900 d=+0.0099 CI[+0.0035,+0.0164] SIG
+  seed 62: ESM=0.9005 base=0.8853 d=+0.0151 CI[+0.0080,+0.0219] SIG
+  seed 72: ESM=0.9006 base=0.8917 d=+0.0089 CI[+0.0026,+0.0148] SIG
+  seed 82: ESM=0.8947 base=0.8889 d=+0.0058 CI[-0.0003,+0.0121] n.s.
+  mean delta over 5 seeds: +0.0121 (4/5 significant; seed 82 CI includes 0)
+AUPRC
+  seed 42: ESM=0.9036 base=0.8898 d=+0.0138 CI[+0.0054,+0.0231] SIG
+  seed 52: ESM=0.9040 base=0.8917 d=+0.0123 CI[+0.0045,+0.0210] SIG
+  seed 62: ESM=0.9050 base=0.8935 d=+0.0115 CI[+0.0029,+0.0194] SIG
+  seed 72: ESM=0.9071 base=0.8981 d=+0.0089 CI[+0.0020,+0.0163] SIG
+  seed 82: ESM=0.9005 base=0.8928 d=+0.0077 CI[-0.0005,+0.0166] n.s.
+  mean delta over 5 seeds: +0.0109 (4/5 significant; seed 82 CI includes 0)
+
+Summary: ESM-2 (frozen, 150M) vs the same pipeline with the 26-letter CNN protein branch.
+- unseen_target: large and significant in every seed (+0.20 AUROC / +0.22 AUPRC).
+- unseen_drug: consistently positive, mean +0.012 AUROC / +0.011 AUPRC, significant in 4/5 seeds.

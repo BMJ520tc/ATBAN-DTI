@@ -46,6 +46,10 @@ parser.add_argument('--batch-size', default=None, type=int, metavar='B',
                     help="override SOLVER.BATCH_SIZE (default 64)")
 parser.add_argument('--tag', default=None, type=str, metavar='T',
                     help="output dir suffix to isolate tuning runs, e.g. tune_dropout02_wd1e4")
+parser.add_argument('--protein-esm', action='store_true',
+                    help='use frozen ESM-2 (esm2_t30_150M) residue embeddings as protein tokens')
+parser.add_argument('--esm-cache', default=None, type=str, metavar='P',
+                    help='path to the precomputed ESM embedding table')
 args = parser.parse_args()
 
 if args.seeds:
@@ -92,10 +96,14 @@ def run_single_seed(seed, df_train, df_val, df_test):
         cfg.PROTEIN.FIX_TRANSPOSE = True
     if args.ban_softmax:
         cfg.BCN.SOFTMAX = True
+    if args.protein_esm:
+        cfg.PROTEIN.USE_ESM = True
+    if args.esm_cache is not None:
+        cfg.PROTEIN.ESM_CACHE = args.esm_cache
     set_seed(seed)
 
     ablation_tag = "" if args.ablation == "full" else f"_{args.ablation}"
-    tune_tag = "" if args.tag is None else f"_{args.tag}"
+    tune_tag = f"_{args.tag}" if args.tag is not None else ("_esm150" if args.protein_esm else "")
     run_output_dir = os.path.join(
         cfg.RESULT.OUTPUT_DIR,
         f"{args.data}_{args.split}_hop{args.hop}{ablation_tag}{tune_tag}",
@@ -195,7 +203,7 @@ def main():
         all_results.append(result)
 
     ablation_tag = "" if args.ablation == "full" else f"_{args.ablation}"
-    tune_tag = "" if args.tag is None else f"_{args.tag}"
+    tune_tag = f"_{args.tag}" if args.tag is not None else ("_esm150" if args.protein_esm else "")
     summary_dir = os.path.join("./result", f"{args.data}_{args.split}_hop{args.hop}{ablation_tag}{tune_tag}")
     mkdir(summary_dir)
 

@@ -28,6 +28,15 @@ dist/
 
 # 运行产物：子图缓存（首次运行由 build_subgraph_cache.py / demo_eval.py 生成，可重建）
 data/subgraph_cache/
+data/esm_cache/
+
+# 实验转移包与暂存目录（不进版本库）
+esm_experiment_*/
+esm_experiment_*.zip
+_回传_*/
+
+# 内部操作手册（不公开）
+RUN_ESM.md
 
 # 本地训练输出目录（正式归档在 results/per_seed/）
 code/result/

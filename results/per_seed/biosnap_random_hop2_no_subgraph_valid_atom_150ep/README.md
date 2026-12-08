@@ -9,7 +9,7 @@
 - Drug encoder: `MolecularGCNStd` with `dgl.mean_nodes(..., weight='pool_mask')`, i.e. mean over valid atoms.
 - Code: revision snapshot 返修备份/code_backup_20261206_revision; command `--ablation no_subgraph`.
 - Protein branch: original implementation (`PROTEIN.FIX_TRANSPOSE=False`), consistent with the main tables (Route A). All five `result_metrics.pt` were checked: FIX_TRANSPOSE=False, USE_SUBGRAPH=False, MASKED_MEAN=False.
-- Sources: seeds 42/52 from the A machine (`code/result/biosnap_random_hop2_no_subgraph`); seeds 62/72/82 from `biosnap_random_hop2_no_subgraph.zip` (B machine batch summary over 3 seeds: AUROC 0.8775, AUPRC 0.8821).
+- Sources: seeds 42/52 from the A machine (`code/result/biosnap_random_hop2_no_subgraph`); seeds 62/72/82 from the B machine (3-seed summary: AUROC 0.8775, AUPRC 0.8821).
 - Artifacts: per-seed best/final checkpoints, result_metrics.pt, test_y_pred/true.npy, plots, train/valid/test markdown tables.
-- Logs: `run_A_machine.log` is a local A-machine log but is incomplete (tail at epoch 25) and does not cover the archived 150-epoch runs; do not use it as the training record. The B-machine zip contains no aggregate log. Per-seed `train_markdowntable.txt` is the reliable per-epoch record.
+- Logs: `run_A_machine.log` is a local A-machine log but is incomplete (tail at epoch 25) and does not cover the archived 150-epoch runs; do not use it as the training record. No aggregate log was archived for the B-machine seeds. Per-seed `train_markdowntable.txt` is the reliable per-epoch record.
 - Do not confuse with `results/per_seed/biosnap_random_hop2_no_subgraph`, which is the Sep-2026 fixed-290 run.

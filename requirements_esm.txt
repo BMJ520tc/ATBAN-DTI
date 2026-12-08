@@ -1,0 +1,3 @@
+# Only needed on the machine that runs precompute_esm.py (A / 4090).
+# The training machine only needs the precomputed .pt table.
+fair-esm==2.0.0

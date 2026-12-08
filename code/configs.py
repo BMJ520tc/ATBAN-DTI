@@ -18,6 +18,9 @@ _C.PROTEIN.KERNEL_SIZE = [3, 6, 9]
 _C.PROTEIN.EMBEDDING_DIM = 128
 _C.PROTEIN.PADDING = True
 _C.PROTEIN.FIX_TRANSPOSE = False  # True -> transpose channel/sequence before flattening (residue-aligned rows)
+_C.PROTEIN.USE_ESM = False  # True -> frozen ESM-2 residue embeddings instead of the 26-letter embedding
+_C.PROTEIN.ESM_DIM = 640  # esm2_t30_150M hidden size
+_C.PROTEIN.ESM_CACHE = "../data/esm_cache/biosnap_esm2_150m_1200_fp16.pt"
 
 # BCN setting
 _C.BCN = CN()
